@@ -51,7 +51,9 @@ def load():
             line = line.strip()
             if line:
                 try:
-                    rows.append(json.loads(line))
+                    row = json.loads(line)
+                    if isinstance(row, dict):
+                        rows.append(row)
                 except Exception:
                     pass          # one torn line must not hide the rest
     return rows

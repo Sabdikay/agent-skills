@@ -846,6 +846,17 @@ REP
 }
 check "findings are recorded per file; a repeat updates the row, not a new one" case_findings
 
+case_findings_non_object_line() {
+    local store="$ROOT/non-object.jsonl" rep="$ROOT/non-object.md" err="$ROOT/non-object.err" out
+    printf '%s\n' '- [high] Missing row (src/list.ts:1)' > "$rep" || return 1
+    FINDINGS_FILE="$store" bash "$FINDINGS" record "$rep" >/dev/null 2>&1 || return 1
+    printf '%s\n' '[1, 2]' >> "$store" || return 1
+    out="$(FINDINGS_FILE="$store" bash "$FINDINGS" list 2>"$err")" || return 1
+    grep -q 'Missing row' <<<"$out" || return 1
+    ! grep -q Traceback "$err"
+}
+check "a findings line that is JSON but not an object does not stop the commands" case_findings_non_object_line
+
 case_findings_record_unknown_option() {
     local store="$ROOT/record.jsonl" rep="$ROOT/record.md" out="$ROOT/record.out" err="$ROOT/record.err" rc=0
     printf '%s\n' '- [high] Retry replays the write (src/queue.ts:12)' > "$rep" || return 1
