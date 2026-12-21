@@ -658,6 +658,18 @@ case_receipt_runless_line() {
 }
 check "receipt skips start lines without a run field" case_receipt_runless_line
 
+case_receipt_non_object_line() {
+    local store="$ROOT/ledger-non-object.jsonl" err="$ROOT/ledger-non-object.err" out
+    printf '%s\n' \
+        '{"event":"start","run":"a","ts":"2026-12-20T01:00:00+00:00"}' \
+        '{"event":"end","run":"a","ts":"2026-12-20T01:01:00+00:00","outcome":"success"}' \
+        '[1, 2]' '5' > "$store" || return 1
+    out="$(STATS_FILE="$store" bash "$RECEIPT" --since all 2>"$err")" || return 1
+    grep -q '1 run(s)' <<<"${out%%$'\n'*}" || return 1
+    ! grep -q Traceback "$err"
+}
+check "a ledger line that is JSON but not an object does not stop the receipt" case_receipt_non_object_line
+
 # ---- 12. --check turns the receipt into a gate; a clean ledger passes -------
 case_receipt_check() {
     local rc=0
