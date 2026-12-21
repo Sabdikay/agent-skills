@@ -879,6 +879,29 @@ case_findings_record_bad_date() {
 }
 check "record rejects invalid or missing dates without changing findings and stores a valid date" case_findings_record_bad_date
 
+case_findings_record_missing_value() {
+    local store="$ROOT/novalue.jsonl" rep="$ROOT/novalue.md" out="$ROOT/novalue.out" err="$ROOT/novalue.err"
+    local option rc failed=0
+    printf '%s\n' '- [high] Retry replays the write (src/queue.ts:12)' > "$rep" || return 1
+    FINDINGS_FILE="$store" bash "$FINDINGS" record "$rep" --run r1 --scope s1 --kind code >/dev/null 2>&1 || return 1
+    cp -- "$store" "$store.before" || return 1
+
+    for option in --run --scope --kind; do
+        rc=0
+        FINDINGS_FILE="$store" bash "$FINDINGS" record "$rep" "$option" >"$out" 2>"$err" || rc=$?
+        if [[ "$rc" -ne 2 || -s "$out" ]] ||
+            ! cmp -s - "$err" <<< "review-findings record: $option needs a value" ||
+            ! cmp -s "$store" "$store.before"; then
+            printf 'record %s with no value: expected exit 2 and unchanged findings, got exit %s\n' "$option" "$rc" >&2
+            failed=1
+        fi
+        FINDINGS_FILE="$ROOT/novalue-new/findings.jsonl" bash "$FINDINGS" record "$rep" "$option" >/dev/null 2>&1 || true
+        [[ ! -e "$ROOT/novalue-new" ]] || failed=1
+    done
+    [[ "$failed" -eq 0 ]]
+}
+check "record refuses --run, --scope and --kind with no value and writes nothing" case_findings_record_missing_value
+
 case_findings_record_refused_creates_nothing() {
     local refused="$ROOT/findings-refused" rep="$ROOT/record-clean.md" rc=0
     local recorded="$ROOT/findings-recorded/findings.jsonl" listed="$ROOT/findings-listed/findings.jsonl"
