@@ -67,7 +67,7 @@ for line in open(path, encoding="utf-8", errors="replace"):
     except Exception:
         continue                      # a torn line must not hide the rest
     if not isinstance(r, dict):
-        continue                      # JSON, but not a record: skip it like a torn line
+        continue
     if r.get("ts", "")[:10] < since:
         continue
     if journey and r.get("journey") != journey:
